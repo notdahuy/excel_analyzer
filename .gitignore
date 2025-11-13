@@ -1,0 +1,10 @@
+# Python virtual environment
+/venv
+/__pycache__/
+
+# IDE configuration
+.idea/
+.vscode/
+
+# Streamlit cache
+.streamlit/
