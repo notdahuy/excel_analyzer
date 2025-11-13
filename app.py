@@ -1,6 +1,28 @@
+from http.client import responses
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import google.genai as genai
+import os
+from dotenv import load_dotenv
+
+
+load_dotenv()
+
+@st.cache_resource
+def load_llm_client():
+    client = None
+    try:
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            st.error("GEMINI_API_KEY not found in environment variables.")
+        else:
+            client = genai.Client(api_key=api_key)
+    except Exception as e:
+        st.error(f"Error while connecting to Gemini: {e}")
+
+    return client
 
 # Main app
 st.set_page_config(page_title="Excel Analyzer", layout="wide")
@@ -43,6 +65,34 @@ if uploaded_file:
         st.subheader("Data Preview (Cleaned)")
         st.dataframe(df_cleaned.head())
         st.markdown("---")
+
+        llm_client = load_llm_client()
+
+        if llm_client:
+            if st.button("✨ Generate AI Data Summary"):
+                with st.spinner("Analyzing data"):
+                    data_preview = df_cleaned.head(10).to_string()
+
+                    prompt = f""" 
+                        Bạn là một chuyên gia phân tích dữ liệu. Tôi đã tải lên một file excel.
+                        Đây là 10 dòng đầu tiên của dữ liệu đã được làm sạch: 
+                        
+                        {data_preview}
+                        
+                        Dựa trên dữ liệu xem trước này, vui lòng cung cấp:
+                    1.  Một bản tóm tắt ngắn gọn về nội dung của dữ liệu này.
+                    2.  Nhận định hoặc nêu thông tin chi tiết thú vị mà bạn thấy 
+                        (ví dụ: "Sản phẩm X có tồn kho cao nhưng bán chậm", "Sản phẩm Y có chi phí rất cao").
+                    """
+                    try:
+                        response = llm_client.models.generate_content(
+                            model='gemini-2.5-flash',
+                            contents=prompt
+                        )
+                        st.markdown(response.text)
+                    except Exception as e:
+                        st.error("Vui lòng thử lại sau.")
+
 
         numeric_columns = df_cleaned.select_dtypes(include=['int64', 'float64']).columns.tolist()
         categorical_columns = df_cleaned.select_dtypes(include=['object', 'category']).columns.tolist()

@@ -8,3 +8,6 @@
 
 # Streamlit cache
 .streamlit/
+
+#API KEY
+.env
