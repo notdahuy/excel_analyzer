@@ -1,4 +1,3 @@
-from http.client import responses
 
 import streamlit as st
 import pandas as pd
@@ -25,9 +24,9 @@ def load_llm_client():
     return client
 
 # Main app
-st.set_page_config(page_title="Excel Analyzer", layout="wide")
+st.set_page_config(page_title="Data Analyzer", layout="wide")
 
-st.title("Excel Analyzer")
+st.title("Data Analyzer 📊")
 # Upload file section
 uploaded_file = st.file_uploader("Upload a document (.xlsx, .xls)", type=["xlsx", "xls"])
 
@@ -53,13 +52,35 @@ if uploaded_file:
 
         missing_value_option = st.selectbox(
             "How to handle missing values (NaN)?",
-            ("None", "Drop rows with missing values", "Fill missing values with 0")
+            (
+                "None",
+                "Drop rows with missing values",
+                "Fill missing values with 0",
+                "Fill missing values with mean",
+                "Fill missing values with median",
+                "Fill missing values with mode",
+            )
         )
 
         if missing_value_option == "Drop rows with missing values":
             df_cleaned = df_cleaned.dropna()
+
         elif missing_value_option == "Fill missing values with 0":
             df_cleaned = df_cleaned.fillna(0)
+
+        elif missing_value_option == "Fill missing values with mean":
+            numeric_cols = df_cleaned.select_dtypes(include=['int64', 'float64']).columns
+            df_cleaned[numeric_cols] = df_cleaned[numeric_cols].fillna(round(df_cleaned[numeric_cols].mean()))
+
+        elif missing_value_option == "Fill missing values with median":
+            numeric_cols = df_cleaned.select_dtypes(include=['int64', 'float64']).columns
+            df_cleaned[numeric_cols] = df_cleaned[numeric_cols].fillna(df_cleaned[numeric_cols].median())
+
+        elif missing_value_option == "Fill missing values with mode":
+            for column in df_cleaned.columns:
+                mode_value = df_cleaned[column].mode()
+                if not mode_value.empty:
+                    df_cleaned[column] = df_cleaned[column].fillna(mode_value.iloc[0])
 
         # Preview Cleaned Data
         st.subheader("Data Preview (Cleaned)")
@@ -125,12 +146,12 @@ if uploaded_file:
 
                     # Bar Chart
                     st.write("#### Bar Chart (Recommended)")
-                    fig_bar = px.bar(df, x=cat_col, y=num_col, title=f"Bar Chart of {num_col} by {cat_col}")
+                    fig_bar = px.bar(df_cleaned, x=cat_col, y=num_col, title=f"Bar Chart of {num_col} by {cat_col}")
                     st.plotly_chart(fig_bar, use_container_width=True)
 
                     # Pie Chart
                     st.write("#### Pie Chart (Alternative)")
-                    fig_pie = px.pie(df, names=cat_col, values=num_col, title=f"Pie Chart of {cat_col}")
+                    fig_pie = px.pie(df_cleaned, names=cat_col, values=num_col, title=f"Pie Chart of {cat_col}")
                     st.plotly_chart(fig_pie, use_container_width=True)
 
                 # numeric cols
@@ -139,7 +160,7 @@ if uploaded_file:
 
                     # Scatter Plot
                     st.write("#### Scatter Plot (Recommended)")
-                    fig_scatter = px.scatter(df, x=col1, y=col2, title=f"Scatter Plot of {col2} vs {col1}")
+                    fig_scatter = px.scatter(df_cleaned, x=col1, y=col2, title=f"Scatter Plot of {col2} vs {col1}")
                     st.plotly_chart(fig_scatter, use_container_width=True)
 
                 # 2 categorial cols
@@ -155,7 +176,7 @@ if uploaded_file:
 
                     # Histogram
                     st.write("#### Histogram (Recommended)")
-                    fig_hist = px.histogram(df, x=col, title=f"Distribution of {col}")
+                    fig_hist = px.histogram(df_cleaned, x=col, title=f"Distribution of {col}")
                     st.plotly_chart(fig_hist, use_container_width=True)
                 else:
                     st.warning("Vui lòng chọn một cột số để xem phân phối.")
